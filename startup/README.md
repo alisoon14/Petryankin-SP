@@ -1,0 +1,54 @@
+# Учёт проектов застройки
+
+Учебное React-приложение для практики разработки веб-модулей. Проект сохраняет
+данные о проектах застройки в базе SQLite и предоставляет REST API.
+
+## Тема и модель
+
+- **Тема:** учёт проектов застройки
+- **Модель `Project`:** название, местоположение, статус, описание
+- **Операции:** создание, просмотр и удаление
+- **Хранилище:** SQLite для локального запуска; строку подключения можно заменить
+  переменной `DATABASE_URL` для Azure SQL или другого совместимого хранилища
+
+## Запуск backend
+
+```powershell
+cd startup/backend
+python -m pip install -r requirements-dev.txt
+python -m uvicorn pybot:app --reload --host 127.0.0.1 --port 8000
+```
+
+API: `http://localhost:8000`, документация Swagger:
+`http://localhost:8000/docs`.
+
+## Запуск frontend
+
+```powershell
+cd startup/frontend
+npm install
+npm run dev
+```
+
+Для production-сборки:
+
+```powershell
+npm run build
+npm start
+```
+
+## Основные эндпоинты
+
+- `GET /api/projects` — список проектов
+- `POST /api/projects` — создание проекта
+- `DELETE /api/projects/{id}` — удаление проекта
+- `GET /health` — проверка состояния API
+
+## Тестирование
+
+```powershell
+cd startup/backend
+python -m pytest -v
+```
+
+Не храните `.env`, пароли, ключи SMTP или строки подключения в репозитории.
