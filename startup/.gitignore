@@ -1,6 +1,7 @@
 __pycache__/
 *.pyc
 *.db
+backups/
 .env
 node_modules/
 bin/

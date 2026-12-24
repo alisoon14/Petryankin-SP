@@ -17,6 +17,42 @@
 
 ## Запуск backend
 
+### Быстрый запуск на Windows
+
+Из PowerShell запусти единый скрипт:
+
+```powershell
+cd startup
+.\start-local.ps1
+```
+
+Если PowerShell сообщает, что запуск скриптов запрещён, разреши запуск только
+для текущего окна и повтори команду:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\start-local.ps1
+```
+
+При первом запуске скрипт создаст Python-окружение, установит зависимости
+(если их ещё нет) и откроет backend и frontend в отдельных окнах. Сайт будет
+доступен по адресу `http://localhost:3000/`, Swagger — `http://localhost:8000/docs`.
+Оставь оба окна серверов открытыми; для остановки нажми `Ctrl+C` в каждом.
+
+Данные локального приложения хранятся в `startup/backend/startup.db`, отдельно
+от базы на VM и сохраняются после перезапуска. Файл базы не добавляется в Git.
+Чтобы сделать копию базы, выполни:
+
+```powershell
+.\backup-local-data.ps1
+```
+
+Копии создаются в `startup/backups/` и не попадают в Git. Для восстановления
+останови backend, сохрани текущий `startup.db` отдельно и замени его нужной
+резервной копией.
+
+### Ручной запуск
+
 ```powershell
 cd startup/backend
 python -m pip install -r requirements-dev.txt

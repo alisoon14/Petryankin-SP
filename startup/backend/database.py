@@ -3,11 +3,16 @@ from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 from datetime import datetime
 import os
+from pathlib import Path
 from dotenv import load_dotenv
 
 load_dotenv()
 
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./startup.db")
+DEFAULT_DATABASE_PATH = Path(__file__).resolve().with_name("startup.db")
+DATABASE_URL = os.getenv(
+    "DATABASE_URL",
+    f"sqlite:///{DEFAULT_DATABASE_PATH.as_posix()}"
+)
 
 engine = create_engine(
     DATABASE_URL,
