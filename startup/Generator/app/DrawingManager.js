@@ -44,19 +44,7 @@ export class DrawingManager {
         const groundPoint = this.sceneManager.getGroundIntersection(mouseX, mouseY);
 
         if (groundPoint) {
-            const pointGeometry = new THREE.SphereGeometry(0.8, 12, 12);
-            const pointMaterial = new THREE.MeshStandardMaterial({
-                color: 0xff4444,
-                emissive: 0x440000,
-                emissiveIntensity: 0.3
-            });
-            const pointMesh = new THREE.Mesh(pointGeometry, pointMaterial);
-
-            pointMesh.position.copy(groundPoint);
-            pointMesh.position.y = 0.5;
-            this.sceneManager.addObject(pointMesh);
-            this.meshes.push(pointMesh);
-
+            this.addPointMarker(groundPoint);
             this.points.push(groundPoint);
 
             if (this.points.length > 1) {
@@ -65,6 +53,30 @@ export class DrawingManager {
 
             this.updateStatus(`Точка ${this.points.length} добавлена`);
         }
+    }
+
+    addPointMarker(point) {
+        const pointMesh = new THREE.Mesh(
+            new THREE.SphereGeometry(0.8, 12, 12),
+            new THREE.MeshStandardMaterial({
+                color: 0xff4444,
+                emissive: 0x440000,
+                emissiveIntensity: 0.3
+            })
+        );
+        pointMesh.position.set(point.x, 0.5, point.z);
+        this.sceneManager.addObject(pointMesh);
+        this.meshes.push(pointMesh);
+    }
+
+    restorePolygon(points) {
+        this.clearPolygon();
+        if (!Array.isArray(points) || points.length < 3) return;
+
+        this.points = points.map(point => new THREE.Vector3(point.x, 0, point.z));
+        this.points.forEach(point => this.addPointMarker(point));
+        this.updateLines();
+        this.completePolygon();
     }
 
     updateLines() {

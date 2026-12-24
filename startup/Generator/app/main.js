@@ -3,19 +3,24 @@ import { App } from './App.js';
 window.addEventListener('load', () => {
     console.log('Страница загружена, запускаем архитектурный редактор...');
 
+    const projectId = Number(new URLSearchParams(window.location.search).get('projectId'));
+    const token = localStorage.getItem('accessToken');
+    if (!Number.isInteger(projectId) || projectId < 1 || !token) {
+        window.location.replace('/');
+        return;
+    }
+
     try {
-        const app = new App();
+        const app = new App(projectId, token);
         app.start();
         window.app = app;
-
-        console.log('✓ Архитектурный редактор успешно запущен');
-        console.log('=== ИНСТРУКЦИЯ ===');
-        console.log('1. Кликните на земле чтобы добавить точки полигона');
-        console.log('2. Двойной клик или Enter чтобы замкнуть полигон');
-        console.log('3. Нажмите "Сгенерировать здания" для создания реалистичных зданий');
-        console.log('4. Кликните на здание для детального поэтажного редактирования');
-        console.log('5. ESC - отмена рисования полигона');
-
+        app.loadProject()
+            .then(() => console.log('✓ Проект загружен в редактор'))
+            .catch(error => {
+                console.error('Ошибка загрузки проекта:', error);
+                alert(error.message);
+                window.location.replace('/');
+            });
     } catch (error) {
         console.error('Ошибка запуска редактора:', error);
         alert('Ошибка запуска: ' + error.message);

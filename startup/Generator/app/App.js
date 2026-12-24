@@ -5,9 +5,17 @@ import { SelectionManager } from './SelectionManager.js';
 import { ControlPanel } from './ControlPanel.js';
 import { BuildingEditor } from './BuildingEditor.js';
 
+const API_BASE = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+    ? 'http://localhost:8000'
+    : '';
+
 export class App {
-    constructor() {
+    constructor(projectId, token) {
         console.log('Запуск архитектурного редактора...');
+        this.projectId = projectId;
+        this.token = token;
+        this.project = null;
+        this.saving = false;
 
         this.sceneManager = new SceneManager();
         this.drawingManager = new DrawingManager(this.sceneManager);
@@ -45,6 +53,102 @@ export class App {
         this.sceneManager.animate();
         this.controlPanel.render();
         console.log('Редактор запущен');
+    }
+
+    async loadProject() {
+        const response = await fetch(`${API_BASE}/api/projects/${this.projectId}`, {
+            headers: { Authorization: `Bearer ${this.token}` }
+        });
+        if (response.status === 401) {
+            localStorage.removeItem('accessToken');
+            window.location.replace('/');
+            return;
+        }
+        if (!response.ok) {
+            throw new Error(response.status === 404
+                ? 'Проект не найден или у вас нет к нему доступа'
+                : `Не удалось загрузить проект (${response.status})`);
+        }
+
+        this.project = await response.json();
+        this.controlPanel.setProjectDetails(this.project);
+        this.loadScene(this.project.scene);
+    }
+
+    loadScene(scene) {
+        this.clearScene();
+        this.drawingManager.restorePolygon(scene.polygon || []);
+        this.buildingManager.loadBuildings(scene.buildings || []);
+        if (scene.polygon?.length >= 3) {
+            this.drawingManager.setDrawingMode(false);
+            this.controlPanel.updateMode('editing');
+        }
+    }
+
+    serializeScene() {
+        return {
+            polygon: this.drawingManager.points.map(point => ({ x: point.x, z: point.z })),
+            buildings: this.buildingManager.buildings.map(building => ({
+                type: building.type,
+                position: {
+                    x: building.mesh.position.x,
+                    y: building.mesh.position.y,
+                    z: building.mesh.position.z
+                },
+                totalFloors: building.totalFloors,
+                baseWidth: building.baseWidth,
+                baseDepth: building.baseDepth,
+                roofType: building.roofType,
+                rotationY: building.mesh.rotation.y,
+                floors: building.floors.map(floor => ({
+                    height: floor.height,
+                    geometryType: floor.geometryType,
+                    material: floor.material,
+                    windowType: floor.windowType,
+                    hasBalcony: floor.hasBalcony
+                }))
+            }))
+        };
+    }
+
+    async saveProject() {
+        if (this.saving) return;
+        this.saving = true;
+        this.controlPanel.setSaveState('Сохранение...');
+        try {
+            const response = await fetch(`${API_BASE}/api/projects/${this.projectId}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${this.token}`
+                },
+                body: JSON.stringify({
+                    ...this.controlPanel.getProjectDetails(),
+                    scene: this.serializeScene()
+                })
+            });
+            if (response.status === 401) {
+                localStorage.removeItem('accessToken');
+                window.location.replace('/');
+                return;
+            }
+            if (!response.ok) {
+                const body = await response.json();
+                const detail = typeof body.detail === 'string'
+                    ? body.detail
+                    : `Ошибка сохранения (${response.status})`;
+                throw new Error(detail);
+            }
+            this.project = await response.json();
+            this.controlPanel.setProjectName(this.project.name);
+            this.controlPanel.setSaveState('Сохранено');
+        } catch (error) {
+            console.error('Ошибка сохранения проекта:', error);
+            this.controlPanel.setSaveState('Ошибка сохранения');
+            alert(error.message);
+        } finally {
+            this.saving = false;
+        }
     }
 
     setupFPSCounter() {

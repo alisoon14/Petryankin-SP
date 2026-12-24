@@ -19,6 +19,41 @@ export class BuildingManager {
         console.log('Полигон установлен, точек:', polygon ? polygon.length : 0);
     }
 
+    loadBuildings(records) {
+        this.clearBuildings();
+        records.forEach(record => {
+            const position = new THREE.Vector3(
+                record.position.x,
+                record.position.y,
+                record.position.z
+            );
+            const building = new Building(position, record.type);
+            building.totalFloors = record.totalFloors;
+            building.baseWidth = record.baseWidth;
+            building.baseDepth = record.baseDepth;
+            building.roofType = record.roofType;
+            building.updateBuilding();
+            building.mesh.rotation.y = record.rotationY;
+
+            record.floors.forEach((savedFloor, index) => {
+                const floor = building.floors[index];
+                Object.assign(floor, savedFloor);
+                floor.update();
+            });
+
+            let currentHeight = 1.5;
+            building.floors.forEach(floor => {
+                floor.mesh.position.y = currentHeight + floor.height / 2;
+                currentHeight += floor.height;
+            });
+            building.updateRoofPosition();
+
+            this.sceneManager.addObject(building.mesh);
+            this.buildings.push(building);
+        });
+        this.updateStats();
+    }
+
     generateBuildings() {
         if (!this.polygon || this.polygon.length < 3) {
             alert('Сначала нарисуйте полигон (минимум 3 точки)');

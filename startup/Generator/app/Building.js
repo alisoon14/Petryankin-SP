@@ -142,6 +142,13 @@ export class Building {
     updateBuilding() {
         const oldPosition = this.mesh.position.clone();
         const oldRotation = this.mesh.rotation.clone();
+        const floorSettings = this.floors.map(floor => ({
+            height: floor.height,
+            geometryType: floor.geometryType,
+            material: floor.material,
+            windowType: floor.windowType,
+            hasBalcony: floor.hasBalcony
+        }));
 
         while(this.mesh.children.length > 0) {
             this.mesh.remove(this.mesh.children[0]);
@@ -150,6 +157,17 @@ export class Building {
         this.createFoundation();
         this.createFloors();
         this.createRoof();
+
+        let currentHeight = 1.5;
+        this.floors.forEach((floor, index) => {
+            if (floorSettings[index]) {
+                Object.assign(floor, floorSettings[index]);
+                floor.update();
+            }
+            floor.mesh.position.y = currentHeight + floor.height / 2;
+            currentHeight += floor.height;
+        });
+        this.updateRoofPosition();
 
         this.mesh.position.copy(oldPosition);
         this.mesh.rotation.copy(oldRotation);
@@ -199,8 +217,10 @@ export class Building {
     }
 
     addFloor() {
-        this.totalFloors++;
-        this.updateBuilding();
+        if (this.totalFloors < 100) {
+            this.totalFloors++;
+            this.updateBuilding();
+        }
     }
 
     removeFloor() {
