@@ -156,19 +156,15 @@ export class App {
         let frameCount = 0;
         let lastTime = performance.now();
 
-        const updateFPS = () => {
+        this.sceneManager.onFrame = (currentTime) => {
             frameCount++;
-            const currentTime = performance.now();
             if (currentTime >= lastTime + 1000) {
                 this.fps = Math.round((frameCount * 1000) / (currentTime - lastTime));
                 this.updateStats();
                 frameCount = 0;
                 lastTime = currentTime;
             }
-            requestAnimationFrame(updateFPS);
         };
-
-        updateFPS();
     }
 
     clearScene() {
@@ -184,6 +180,7 @@ export class App {
         if (index === -1) return;
 
         this.sceneManager.removeObject(building.mesh);
+        building.dispose();
         this.buildingManager.buildings.splice(index, 1);
         this.selectionManager.deselectBuilding();
         this.buildingManager.updateStats();

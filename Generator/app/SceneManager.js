@@ -27,9 +27,12 @@ export class SceneManager {
             antialias: true,
             powerPreference: "high-performance"
         });
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
         this.renderer.setSize(window.innerWidth, window.innerHeight);
         this.renderer.shadowMap.enabled = true;
         this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        this.renderer.shadowMap.autoUpdate = false;
+        this.renderer.shadowMap.needsUpdate = true;
         this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
         this.renderer.toneMappingExposure = 0.8;
 
@@ -55,8 +58,8 @@ export class SceneManager {
         const sunLight = new THREE.DirectionalLight(0xffffff, 1.2);
         sunLight.position.set(200, 300, 200);
         sunLight.castShadow = true;
-        sunLight.shadow.mapSize.width = 4096;
-        sunLight.shadow.mapSize.height = 4096;
+        sunLight.shadow.mapSize.width = 2048;
+        sunLight.shadow.mapSize.height = 2048;
         sunLight.shadow.camera.left = -200;
         sunLight.shadow.camera.right = 200;
         sunLight.shadow.camera.top = 200;
@@ -99,10 +102,16 @@ export class SceneManager {
 
     addObject(object) {
         this.scene.add(object);
+        this.invalidateShadows();
     }
 
     removeObject(object) {
         this.scene.remove(object);
+        this.invalidateShadows();
+    }
+
+    invalidateShadows() {
+        this.renderer.shadowMap.needsUpdate = true;
     }
 
     getGroundIntersection(mouseX, mouseY) {
@@ -129,5 +138,6 @@ export class SceneManager {
         requestAnimationFrame(() => this.animate());
         this.controls.update();
         this.renderer.render(this.scene, this.camera);
+        this.onFrame?.(performance.now());
     }
 }

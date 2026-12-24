@@ -56,6 +56,8 @@ export class Floor {
     createWindows(parent, width, depth) {
         this.windows.forEach(window => {
             if (window.parent) window.parent.remove(window);
+            window.geometry.dispose();
+            window.material.dispose();
         });
         this.windows = [];
 
@@ -75,41 +77,43 @@ export class Floor {
         const offset = 0.15;
 
         const northCount = Math.floor(width / spacing);
-        for (let i = 0; i < northCount; i++) {
-            const x = (i - (northCount-1)/2) * spacing;
-            const window = new THREE.Mesh(windowGeometry, windowMaterial);
-            window.position.set(x, 0, depth/2 + offset);
-            parent.add(window);
-            this.windows.push(window);
-        }
-
-        for (let i = 0; i < northCount; i++) {
-            const x = (i - (northCount-1)/2) * spacing;
-            const window = new THREE.Mesh(windowGeometry, windowMaterial);
-            window.position.set(x, 0, -depth/2 - offset);
-            window.rotation.y = Math.PI;
-            parent.add(window);
-            this.windows.push(window);
-        }
-
         const eastCount = Math.floor(depth / spacing);
-        for (let i = 0; i < eastCount; i++) {
-            const z = (i - (eastCount-1)/2) * spacing;
-            const window = new THREE.Mesh(windowGeometry, windowMaterial);
-            window.position.set(width/2 + offset, 0, z);
-            window.rotation.y = Math.PI / 2;
-            parent.add(window);
-            this.windows.push(window);
+        const instanceCount = 2 * (northCount + eastCount);
+        if (instanceCount === 0) return;
+
+        const windows = new THREE.InstancedMesh(windowGeometry, windowMaterial, instanceCount);
+        const transform = new THREE.Object3D();
+        let instanceIndex = 0;
+        const addWindow = (x, z, rotationY) => {
+            transform.position.set(x, 0, z);
+            transform.rotation.set(0, rotationY, 0);
+            transform.updateMatrix();
+            windows.setMatrixAt(instanceIndex++, transform.matrix);
+        };
+
+        for (let i = 0; i < northCount; i++) {
+            const x = (i - (northCount-1)/2) * spacing;
+            addWindow(x, depth/2 + offset, 0);
+        }
+
+        for (let i = 0; i < northCount; i++) {
+            const x = (i - (northCount-1)/2) * spacing;
+            addWindow(x, -depth/2 - offset, Math.PI);
         }
 
         for (let i = 0; i < eastCount; i++) {
             const z = (i - (eastCount-1)/2) * spacing;
-            const window = new THREE.Mesh(windowGeometry, windowMaterial);
-            window.position.set(-width/2 - offset, 0, z);
-            window.rotation.y = -Math.PI / 2;
-            parent.add(window);
-            this.windows.push(window);
+            addWindow(width/2 + offset, z, Math.PI / 2);
         }
+
+        for (let i = 0; i < eastCount; i++) {
+            const z = (i - (eastCount-1)/2) * spacing;
+            addWindow(-width/2 - offset, z, -Math.PI / 2);
+        }
+
+        windows.instanceMatrix.needsUpdate = true;
+        parent.add(windows);
+        this.windows.push(windows);
     }
 
     createBalconies(parent, width, depth) {
@@ -139,14 +143,20 @@ export class Floor {
 
     update() {
         if (this.mesh && this.mesh.parent) {
-            const oldPosition = this.mesh.position.clone();
-            const oldParent = this.mesh.parent;
+            const oldMesh = this.mesh;
+            const oldPosition = oldMesh.position.clone();
+            const oldParent = oldMesh.parent;
 
             const newMesh = this.createMesh();
             newMesh.position.copy(oldPosition);
 
-            oldParent.remove(this.mesh);
+            oldParent.remove(oldMesh);
             oldParent.add(newMesh);
+            oldMesh.traverse(child => {
+                child.geometry?.dispose();
+                const materials = Array.isArray(child.material) ? child.material : [child.material];
+                materials.forEach(material => material?.dispose());
+            });
             this.mesh = newMesh;
         }
     }

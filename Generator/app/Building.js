@@ -1,9 +1,10 @@
 import { Floor } from './Floor.js';
 
 export class Building {
-    constructor(position, type = 'RESIDENTIAL') {
+    constructor(position, type = 'RESIDENTIAL', onGeometryChanged = () => {}) {
         this.position = position || new THREE.Vector3(0, 0, 0);
         this.type = type;
+        this.onGeometryChanged = onGeometryChanged;
         this.floors = [];
         this.totalFloors = this.getDefaultFloorCount();
         this.baseWidth = 15;
@@ -150,8 +151,10 @@ export class Building {
             hasBalcony: floor.hasBalcony
         }));
 
-        while(this.mesh.children.length > 0) {
-            this.mesh.remove(this.mesh.children[0]);
+        while (this.mesh.children.length > 0) {
+            const child = this.mesh.children[0];
+            this.mesh.remove(child);
+            disposeObjectResources(child);
         }
 
         this.createFoundation();
@@ -175,6 +178,7 @@ export class Building {
         if (this.isSelected) {
             this.addHighlight();
         }
+        this.onGeometryChanged();
     }
 
     updateFloor(floorIndex, updates) {
@@ -195,6 +199,7 @@ export class Building {
         }
 
         this.updateRoofPosition();
+        this.onGeometryChanged();
     }
 
     updateRoofPosition() {
@@ -233,6 +238,7 @@ export class Building {
     addHighlight() {
         if (this.highlightMesh) {
             this.mesh.remove(this.highlightMesh);
+            disposeObjectResources(this.highlightMesh);
         }
 
         const totalHeight = this.getTotalHeight();
@@ -255,8 +261,13 @@ export class Building {
     removeHighlight() {
         if (this.highlightMesh && this.mesh) {
             this.mesh.remove(this.highlightMesh);
+            disposeObjectResources(this.highlightMesh);
             this.highlightMesh = null;
         }
+    }
+
+    dispose() {
+        disposeObjectResources(this.mesh);
     }
 
     getInfo() {
@@ -273,4 +284,12 @@ export class Building {
     getFloor(index) {
         return this.floors[index];
     }
+}
+
+function disposeObjectResources(object) {
+    object.traverse(child => {
+        child.geometry?.dispose();
+        const materials = Array.isArray(child.material) ? child.material : [child.material];
+        materials.forEach(material => material?.dispose());
+    });
 }

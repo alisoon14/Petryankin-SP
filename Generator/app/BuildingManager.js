@@ -28,7 +28,11 @@ export class BuildingManager {
                 record.position.y,
                 record.position.z
             );
-            const building = new Building(position, record.type);
+            const building = new Building(
+                position,
+                record.type,
+                () => this.sceneManager.invalidateShadows()
+            );
             building.totalFloors = record.totalFloors;
             building.baseWidth = record.baseWidth;
             building.baseDepth = record.baseDepth;
@@ -68,7 +72,11 @@ export class BuildingManager {
 
         positions.forEach((position, index) => {
             const buildingType = this.selectRandomBuildingType();
-            const building = new Building(position, buildingType);
+            const building = new Building(
+                position,
+                buildingType,
+                () => this.sceneManager.invalidateShadows()
+            );
 
             switch(buildingType) {
                 case 'SKYSCRAPER':
@@ -193,6 +201,7 @@ export class BuildingManager {
         this.buildings.forEach(building => {
             if (building.mesh) {
                 this.sceneManager.removeObject(building.mesh);
+                building.dispose();
             }
         });
         this.buildings = [];
