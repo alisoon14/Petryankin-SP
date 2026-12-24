@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.db
+.env
+node_modules/
+bin/
+obj/
+.vs/
+*.user
+dist/
+
