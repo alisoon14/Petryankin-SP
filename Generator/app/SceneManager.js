@@ -134,6 +134,13 @@ export class SceneManager {
         this.renderer.setSize(window.innerWidth, window.innerHeight);
     }
 
+    resetView() {
+        this.camera.position.set(100, 80, 100);
+        this.camera.lookAt(0, 0, 0);
+        this.controls.target.set(0, 0, 0);
+        this.controls.update();
+    }
+
     animate() {
         requestAnimationFrame(() => this.animate());
         this.controls.update();

@@ -175,6 +175,18 @@ export class DrawingManager {
         }
     }
 
+    removeLastPoint() {
+        if (!this.points.length) {
+            this.updateStatus('Точек для удаления нет');
+            return;
+        }
+        const pointMesh = this.meshes.pop();
+        if (pointMesh) this.sceneManager.removeObject(pointMesh);
+        this.points.pop();
+        this.updateLines();
+        this.updateStatus(`Удалена последняя точка. Осталось: ${this.points.length}`);
+    }
+
     updateStatus(message) {
         this.onStatusChange(message);
     }

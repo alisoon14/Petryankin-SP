@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from '../../Generator/app/App.js';
 import { ARCHITECTURE } from '../../Generator/app/constants.js';
+import './style.css';
 
 const projectId = Number(new URLSearchParams(window.location.search).get('projectId'));
 const token = localStorage.getItem('accessToken');
@@ -105,8 +106,8 @@ function Editor() {
     <div id="app-container">
       <div id="scene-container" />
       <aside id="ui-container">
-        <a className="editor-back" href="/">← К моим проектам</a>
-        <div className="editor-project-name">Проект: {project?.name}</div>
+        <a className="editor-back" href="/">К моим проектам</a>
+        <div className="editor-project-name">{project?.name}</div>
         <form onSubmit={saveProject}>
           <button className="success editor-save" type="submit" disabled={saving}>
             {saving ? 'Сохранение...' : 'Сохранить проект'}
@@ -136,23 +137,29 @@ function Editor() {
           <section className="control-section">
           <h3>Режимы</h3>
           <div className="mode-indicator">
-            {mode === 'drawing' ? '📐 Режим рисования' : '🏢 Режим редактирования'}
+            {mode === 'drawing' ? 'Контур участка' : 'Редактирование объектов'}
           </div>
           <div className="compact-row">
             <button className={mode === 'drawing' ? 'active' : ''} type="button" onClick={() => setDrawingMode(true)}>
-              <span className="icon">✏️</span> Рисовать
+              Рисовать
             </button>
             <button className={mode === 'editing' ? 'active' : ''} type="button" onClick={() => setDrawingMode(false)}>
-              <span className="icon">🏢</span> Редактировать
+              Выбирать
             </button>
           </div>
           </section>
 
           <section className="control-section">
-          <h3>Генерация</h3>
+          <h3>Контур и сцена</h3>
           <div className="btn-group">
+            <button className="warning" type="button" onClick={() => appRef.current?.drawingManager.completePolygon()}>
+              Завершить контур
+            </button>
+            <button type="button" onClick={() => appRef.current?.drawingManager.removeLastPoint()}>
+              Удалить последнюю точку
+            </button>
             <button className="warning" type="button" onClick={() => appRef.current?.generateBuildings()}>
-              <span className="icon">🏗️</span> Сгенерировать здания
+              Сгенерировать здания
             </button>
             <button className="danger" type="button" onClick={() => {
               if (window.confirm('Очистить всю сцену?')) {
@@ -160,7 +167,10 @@ function Editor() {
                 setMode('drawing');
               }
             }}>
-              <span className="icon">🗑️</span> Очистить сцену
+              Очистить сцену
+            </button>
+            <button type="button" onClick={() => appRef.current?.sceneManager.resetView()}>
+              Сбросить вид камеры
             </button>
           </div>
           </section>
@@ -234,7 +244,7 @@ function BuildingEditor({ building, onDelete }) {
 
   return (
     <aside id="editor-container" className="editor-container" style={{ display: 'block' }}>
-      <h3 className="building-editor-title">🏢 Редактор: {typeNames[building.type] || building.type}</h3>
+      <h3 className="building-editor-title">{typeNames[building.type] || building.type}</h3>
       <div className="building-summary">
         <div className="building-summary-row">
           <div>
@@ -284,7 +294,7 @@ function BuildingEditor({ building, onDelete }) {
         <section className="floor-editor">
           <div className="floor-editor-header">
             <h4>Этаж {selectedFloor + 1}</h4>
-            <button type="button" aria-label="Закрыть редактор этажа" onClick={() => setSelectedFloor(null)}>×</button>
+            <button type="button" aria-label="Закрыть редактор этажа" onClick={() => setSelectedFloor(null)}>Закрыть</button>
           </div>
           <Slider label="Высота этажа" value={floor.height} min="2.5" max="5" step="0.1" onChange={(value) => updateFloor({ height: Number(value) })} />
           <EditorOptions
@@ -318,7 +328,7 @@ function BuildingEditor({ building, onDelete }) {
         </section>
       )}
 
-      <button className="building-delete" type="button" onClick={onDelete}>🗑️ Удалить это здание</button>
+      <button className="building-delete" type="button" onClick={onDelete}>Удалить здание</button>
     </aside>
   );
 }

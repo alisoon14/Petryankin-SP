@@ -43,6 +43,8 @@ function App() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('Все');
 
   function endSession() {
     localStorage.removeItem('accessToken');
@@ -178,6 +180,14 @@ function App() {
     }
   }
 
+  const filteredProjects = projects.filter((project) => {
+    const matchesSearch = `${project.name} ${project.location} ${project.description || ''}`
+      .toLowerCase()
+      .includes(search.trim().toLowerCase());
+    const matchesStatus = statusFilter === 'Все' || project.status === statusFilter;
+    return matchesSearch && matchesStatus;
+  });
+
   if (authChecking) {
     return <main className="app-shell"><p className="muted">Проверяем сессию...</p></main>;
   }
@@ -187,8 +197,8 @@ function App() {
       <main className="auth-shell">
         <section className="card auth-card">
           <p className="eyebrow">Учёт проектов застройки</p>
-          <h1>{authMode === 'login' ? 'Вход' : 'Регистрация'}</h1>
-          <p className="muted">Войдите, чтобы просматривать и редактировать свои проекты.</p>
+          <h1>{authMode === 'login' ? 'С возвращением' : 'Создайте аккаунт'}</h1>
+          <p className="muted">{authMode === 'login' ? 'Войдите, чтобы продолжить работу.' : 'Начните управлять проектами застройки.'}</p>
           {error && <div className="alert error" role="alert">{error}</div>}
           <form className="form-card" onSubmit={submitAuth}>
             <label>Email
@@ -214,7 +224,7 @@ function App() {
                 required
               />
             </label>
-            <button type="submit" disabled={saving}>
+            <button className="primary" type="submit" disabled={saving}>
               {saving ? 'Подождите...' : authMode === 'login' ? 'Войти' : 'Создать аккаунт'}
             </button>
           </form>
@@ -232,12 +242,20 @@ function App() {
   return (
     <main className="app-shell">
       <header className="topbar">
-        <div>
-          <p className="eyebrow">Личный кабинет</p>
-          <h1>Мои проекты застройки</h1>
-          <p className="muted">{user?.email}</p>
+        <div className="brand-block">
+          <div className="brand-word" aria-hidden="true">ПЗ</div>
+          <div>
+            <p className="eyebrow">Личный кабинет</p>
+            <h1>Мои проекты</h1>
+          </div>
         </div>
-        <button className="refresh" type="button" onClick={logout}>Выйти</button>
+        <div className="topbar-meta">
+          <div className="user-chip">
+            <span className="avatar">{(user?.email || 'U').charAt(0)}</span>
+            <span className="user-email">{user?.email}</span>
+          </div>
+          <button className="refresh" type="button" onClick={logout}>Выйти</button>
+        </div>
       </header>
 
       {message && <div className="alert success" role="status">{message}</div>}
@@ -245,12 +263,15 @@ function App() {
 
       <section className="layout">
         <form className="card form-card" onSubmit={saveProject}>
-          <h2>{editingId ? 'Данные проекта' : 'Новый проект'}</h2>
+          <div className="form-heading">
+            <h2>{editingId ? 'Редактирование' : 'Новый проект'}</h2>
+            <span>{editingId ? 'Изменение' : 'Шаг 1 из 1'}</span>
+          </div>
           <label>Название *
-            <input name="name" value={form.name} onChange={updateField} minLength="2" maxLength="200" required />
+            <input name="name" value={form.name} onChange={updateField} minLength="2" maxLength="200" placeholder="Например, Жилой квартал" required />
           </label>
           <label>Местоположение *
-            <input name="location" value={form.location} onChange={updateField} minLength="2" maxLength="255" required />
+            <input name="location" value={form.location} onChange={updateField} minLength="2" maxLength="255" placeholder="Город, район или адрес" required />
           </label>
           <label>Статус
             <select name="status" value={form.status} onChange={updateField}>
@@ -261,9 +282,9 @@ function App() {
             </select>
           </label>
           <label>Описание
-            <textarea name="description" value={form.description} onChange={updateField} maxLength="2000" rows="4" />
+            <textarea name="description" value={form.description} onChange={updateField} maxLength="2000" rows="4" placeholder="Краткое описание проекта" />
           </label>
-          <button type="submit" disabled={saving}>
+          <button className="primary" type="submit" disabled={saving}>
             {saving ? 'Сохранение...' : editingId ? 'Сохранить данные' : 'Создать и открыть редактор'}
           </button>
           {editingId && <button className="refresh" type="button" onClick={() => {
@@ -274,34 +295,60 @@ function App() {
 
         <section className="card list-card">
           <div className="list-header">
-            <h2>Ваши проекты</h2>
-            <button className="refresh" type="button" onClick={() => loadProjects()} disabled={loading}>
-              {loading ? 'Загрузка...' : 'Обновить'}
+            <div>
+              <h2>Ваши проекты</h2>
+              <div className="project-count">{projects.length} {projects.length === 1 ? 'проект' : 'проектов'}</div>
+            </div>
+            <button className="refresh" type="button" onClick={() => loadProjects()} disabled={loading} aria-label="Обновить список проектов">
+              {loading ? 'Обновление...' : 'Обновить'}
             </button>
+          </div>
+          <div className="list-toolbar">
+            <div className="search-wrap">
+              <svg className="search-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" strokeWidth="2"/><path d="m16 16 4 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>
+              <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Поиск по названию или адресу" />
+            </div>
+            <select className="filter-select" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} aria-label="Фильтр по статусу">
+              {['Все', 'Планирование', 'Проектирование', 'Строительство', 'Сдан'].map((status) => <option key={status}>{status}</option>)}
+            </select>
+            <button className="primary" type="button" onClick={() => {
+              setEditingId(null);
+              setForm(emptyForm);
+              document.querySelector('.form-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              document.querySelector('.form-card input')?.focus();
+            }}>Создать</button>
           </div>
           {loading ? (
             <p className="muted">Получение данных с сервера...</p>
           ) : projects.length === 0 ? (
-            <p className="empty">У вас пока нет проектов. Создайте первый — откроется редактор схемы.</p>
+            <div className="empty">
+              <div>
+                <div className="empty-icon">＋</div>
+                <h3>Проектов пока нет</h3>
+                <p>Создайте первый проект и откройте 3D-редактор.</p>
+              </div>
+            </div>
+          ) : filteredProjects.length === 0 ? (
+            <div className="empty"><p>Ничего не найдено. Измените запрос или фильтр.</p></div>
           ) : (
             <div className="project-grid">
-              {projects.map((project) => (
+              {filteredProjects.map((project) => (
                 <article className="project" key={project.id}>
                   <div className="project-title">
                     <h3>{project.name}</h3>
-                    <span className="status">{project.status}</span>
+                    <span className="status" data-status={project.status}>{project.status}</span>
                   </div>
                   <p className="location">{project.location}</p>
-                  {project.description && <p>{project.description}</p>}
+                  {project.description && <p className="project-description">{project.description}</p>}
                   <div className="project-actions">
-                    <a className="button-link" href={`/Generator/index.html?projectId=${project.id}`}>
+                    <a className="button-link primary" href={`/Generator/index.html?projectId=${project.id}`}>
                       Открыть редактор
                     </a>
-                    <button className="refresh" type="button" onClick={() => editProjectDetails(project)}>
-                      Править данные
+                    <button className="icon-button" type="button" onClick={() => editProjectDetails(project)} title="Редактировать данные" aria-label={`Редактировать ${project.name}`}>
+                      Изм.
                     </button>
-                    <button className="danger" type="button" onClick={() => deleteProject(project)}>
-                      Удалить
+                    <button className="danger" type="button" onClick={() => deleteProject(project)} title="Удалить проект" aria-label={`Удалить ${project.name}`}>
+                      Удал.
                     </button>
                   </div>
                 </article>
