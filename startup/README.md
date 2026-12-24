@@ -51,4 +51,6 @@ cd startup/backend
 python -m pytest -v
 ```
 
+Инструкция по публикации и обновлению приложения на VM: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 Не храните `.env`, пароли, ключи SMTP или строки подключения в репозитории.
